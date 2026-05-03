@@ -1,13 +1,20 @@
 'use client';
 
+import { useState } from 'react';
 import { useAppContext } from '@/context/AppContext';
-import { Card, StatCard, Button, ProgressBar } from '@/components/ui';
+import { Card, StatCard, Button, ProgressBar, Badge } from '@/components/ui';
 import { formatTime, formatDate } from '@/lib/utils';
-import { generateStudyRecordPDF, generateWrongWordsPDF } from '@/lib/pdf';
+import {
+  generateStudyRecordPDF,
+  generateWrongWordsPDF,
+  exportStudyRecordAsTablePDF,
+  exportWrongWordsAsTablePDF,
+} from '@/lib/pdf';
 import { VocabularyType } from '@/types';
 
 export default function StatsPage() {
   const { state } = useAppContext();
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
 
   const vocabularyIcons: Record<VocabularyType, string> = {
     [VocabularyType.CET4]: '📚',
@@ -65,13 +72,103 @@ export default function StatsPage() {
           <h1 className="text-3xl font-bold text-gray-800 mb-2">学习统计</h1>
           <p className="text-gray-500">查看你的学习进度和统计数据</p>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={handleExportStudyRecord}>
-            📄 导出学习记录
-          </Button>
-          <Button variant="outline" onClick={handleExportWrongWords}>
-            📄 导出错词本
-          </Button>
+        <div className="flex gap-3">
+          <div className="relative">
+            <Button
+              variant="outline"
+              onClick={() => setExportMenuOpen(!exportMenuOpen)}
+            >
+              📄 导出数据
+            </Button>
+            {exportMenuOpen && (
+              <>
+                <div
+                  className="fixed inset-0"
+                  onClick={() => setExportMenuOpen(false)}
+                />
+                <div className="absolute right-0 mt-2 w-64 bg-white rounded-xl shadow-lg border border-gray-200 z-50 overflow-hidden">
+                  <div className="p-3 border-b border-gray-100">
+                    <p className="text-sm font-medium text-gray-700 mb-1">导出选项</p>
+                    <p className="text-xs text-gray-500">选择要导出的数据类型</p>
+                  </div>
+                  
+                  <div className="p-2">
+                    <p className="text-xs font-medium text-gray-500 px-2 py-1 mb-1">学习记录</p>
+                    <button
+                      onClick={() => {
+                        generateStudyRecordPDF(state.progress, state.sessions, state.dailyGoals);
+                        setExportMenuOpen(false);
+                      }}
+                      className="w-full text-left px-3 py-2 rounded-lg hover:bg-gray-50 transition-colors flex items-center justify-between"
+                    >
+                      <div className="flex items-center gap-2">
+                        <span>📋</span>
+                        <span className="text-sm">JSON 格式（推荐）</span>
+                      </div>
+                      <Badge variant="info" size="sm">
+                        支持中文
+                      </Badge>
+                    </button>
+                    <button
+                      onClick={() => {
+                        exportStudyRecordAsTablePDF(state.progress, state.sessions);
+                        setExportMenuOpen(false);
+                      }}
+                      className="w-full text-left px-3 py-2 rounded-lg hover:bg-gray-50 transition-colors flex items-center justify-between"
+                    >
+                      <div className="flex items-center gap-2">
+                        <span>📊</span>
+                        <span className="text-sm">PDF 表格</span>
+                      </div>
+                      <Badge variant="default" size="sm">
+                        英文
+                      </Badge>
+                    </button>
+                  </div>
+                  
+                  <div className="p-2 border-t border-gray-100">
+                    <p className="text-xs font-medium text-gray-500 px-2 py-1 mb-1">错词本</p>
+                    <button
+                      onClick={() => {
+                        generateWrongWordsPDF(state.wrongWords);
+                        setExportMenuOpen(false);
+                      }}
+                      className="w-full text-left px-3 py-2 rounded-lg hover:bg-gray-50 transition-colors flex items-center justify-between"
+                    >
+                      <div className="flex items-center gap-2">
+                        <span>📋</span>
+                        <span className="text-sm">JSON 格式（推荐）</span>
+                      </div>
+                      <Badge variant="info" size="sm">
+                        支持中文
+                      </Badge>
+                    </button>
+                    <button
+                      onClick={() => {
+                        exportWrongWordsAsTablePDF(state.wrongWords);
+                        setExportMenuOpen(false);
+                      }}
+                      className="w-full text-left px-3 py-2 rounded-lg hover:bg-gray-50 transition-colors flex items-center justify-between"
+                    >
+                      <div className="flex items-center gap-2">
+                        <span>�</span>
+                        <span className="text-sm">PDF 表格</span>
+                      </div>
+                      <Badge variant="default" size="sm">
+                        英文
+                      </Badge>
+                    </button>
+                  </div>
+                  
+                  <div className="p-3 border-t border-gray-100 bg-gray-50">
+                    <p className="text-xs text-gray-500">
+                      💡 如需完整中文 PDF，可按 <kbd className="px-1 bg-gray-200 rounded text-xs">Ctrl+P</kbd> 打印页面
+                    </p>
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
         </div>
       </div>
 

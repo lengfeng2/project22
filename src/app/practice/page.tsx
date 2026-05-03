@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useEffect, useState, useCallback, useRef } from 'react';
+import { useRouter } from 'next/navigation';
 import { useAppContext } from '@/context/AppContext';
 import { usePractice } from '@/hooks/usePractice';
 import { vocabularies } from '@/data/vocabularies';
@@ -13,9 +13,14 @@ import { PracticeResults } from '@/components/PracticeResults';
 import { speakWord, startLoopSpeak, stopLoopSpeak } from '@/lib/speech';
 import { formatTime, generateId, formatDate } from '@/lib/utils';
 
+const getUrlParam = (param: string): string | null => {
+  if (typeof window === 'undefined') return null;
+  const urlParams = new URLSearchParams(window.location.search);
+  return urlParams.get(param);
+};
+
 export default function PracticePage() {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const { state, addWrongWord, addSession, updateProgress, updateTodayGoal } = useAppContext();
 
   const [selectedVocabType, setSelectedVocabType] = useState<VocabularyType>(VocabularyType.CET4);
@@ -25,11 +30,11 @@ export default function PracticePage() {
   const [timerRunning, setTimerRunning] = useState(false);
 
   useEffect(() => {
-    const typeParam = searchParams.get('type');
+    const typeParam = getUrlParam('type');
     if (typeParam && Object.values(VocabularyType).includes(typeParam as VocabularyType)) {
       setSelectedVocabType(typeParam as VocabularyType);
     }
-  }, [searchParams]);
+  }, []);
 
   useEffect(() => {
     const vocabulary = vocabularies.find((v) => v.type === selectedVocabType);
@@ -48,6 +53,7 @@ export default function PracticePage() {
     getStats,
     getInputFeedback,
     getKeyboardFeedback,
+    inputError,
   } = usePractice(selectedWords, state.settings, selectedVocabType);
 
   useEffect(() => {
@@ -78,7 +84,12 @@ export default function PracticePage() {
     }
   }, [practiceState.currentWord, state.settings]);
 
+  const hasCompleted = useRef(false);
+
   const handleComplete = useCallback(() => {
+    if (hasCompleted.current) return;
+    hasCompleted.current = true;
+
     setTimerRunning(false);
     stopLoopSpeak();
 
@@ -103,24 +114,6 @@ export default function PracticePage() {
     };
     addSession(session);
 
-    const currentProgress = state.progress;
-    const totalSessions = currentProgress.totalSessions + 1;
-    const newAverageWPM =
-      (currentProgress.averageWPM * currentProgress.totalSessions + stats.wpm) / totalSessions;
-    const newAverageAccuracy =
-      (currentProgress.averageAccuracy * currentProgress.totalSessions + stats.accuracy) / totalSessions;
-
-    updateProgress({
-      totalWordsLearned: currentProgress.totalWordsLearned + stats.correctCount,
-      totalWordsMastered:
-        currentProgress.totalWordsMastered +
-        practiceState.wordResults.filter((w) => w.isCorrect).length,
-      totalStudyTime: currentProgress.totalStudyTime + stats.duration,
-      totalSessions,
-      averageWPM: newAverageWPM,
-      averageAccuracy: newAverageAccuracy,
-    });
-
     updateTodayGoal(stats.correctCount, stats.duration);
   }, [
     practiceState.wordResults,
@@ -128,8 +121,6 @@ export default function PracticePage() {
     addWrongWord,
     addSession,
     selectedVocabType,
-    state.progress,
-    updateProgress,
     updateTodayGoal,
   ]);
 
@@ -322,13 +313,22 @@ export default function PracticePage() {
           value={practiceState.userInput}
           onChange={(e) => handleInputChange(e.target.value)}
           placeholder="输入单词..."
-          className="w-full text-2xl font-mono text-center border-2 border-gray-200 rounded-xl p-4 focus:border-blue-500 focus:outline-none transition-colors"
+          className={`w-full text-2xl font-mono text-center border-2 rounded-xl p-4 focus:outline-none transition-all ${
+            inputError
+              ? 'border-red-500 bg-red-50 animate-pulse'
+              : 'border-gray-200 focus:border-blue-500'
+          }`}
           autoFocus
           autoComplete="off"
           autoCorrect="off"
           autoCapitalize="off"
           spellCheck={false}
         />
+        {inputError && (
+          <p className="text-center text-red-500 text-sm mt-2 animate-pulse">
+            ⚠️ 只能输入英文字母
+          </p>
+        )}
       </div>
 
       <div className="mb-6">

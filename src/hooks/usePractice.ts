@@ -158,12 +158,26 @@ export const usePractice = (words: Word[], settings: UserSettings, vocabularyTyp
     [state.currentWordIndex, state.startTime, practiceWords, settings]
   );
 
+  const [inputError, setInputError] = useState(false);
+
   const handleInputChange = useCallback(
     (input: string) => {
       if (!state.currentWord || state.isComplete) return;
 
       const targetWord = state.currentWord.word;
-      const currentInput = input;
+
+      const filteredInput = input.replace(/[^a-zA-Z]/g, '');
+      
+      if (filteredInput.length < input.length) {
+        setInputError(true);
+        setTimeout(() => setInputError(false), 1000);
+      }
+
+      if (filteredInput.length > targetWord.length) {
+        return;
+      }
+
+      const currentInput = filteredInput;
 
       setState((prev) => ({
         ...prev,
@@ -301,5 +315,6 @@ export const usePractice = (words: Word[], settings: UserSettings, vocabularyTyp
     getStats,
     getInputFeedback,
     getKeyboardFeedback,
+    inputError,
   };
 };

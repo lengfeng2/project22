@@ -28,6 +28,7 @@ export const exportElementAsPDF = async (
       scale: 2,
       useCORS: true,
       logging: false,
+      backgroundColor: '#ffffff',
     });
 
     const imgData = canvas.toDataURL('image/png');
@@ -55,6 +56,66 @@ export const exportElementAsPDF = async (
   }
 };
 
+const generateTablePDF = (
+  title: string,
+  headers: string[],
+  rows: string[][],
+  filename: string
+) => {
+  const pdf = new jsPDF();
+  const pageWidth = pdf.internal.pageSize.getWidth();
+  const margin = 20;
+  let y = margin;
+
+  pdf.setFontSize(18);
+  pdf.setFont('helvetica', 'bold');
+  pdf.text(title, pageWidth / 2, y, { align: 'center' });
+  y += 15;
+
+  pdf.setFontSize(10);
+  pdf.setFont('helvetica', 'normal');
+  pdf.text(
+    `Generated: ${new Date().toLocaleString('zh-CN')}`,
+    pageWidth / 2,
+    y,
+    { align: 'center' }
+  );
+  y += 15;
+
+  const colWidth = (pageWidth - margin * 2) / headers.length;
+  let x = margin;
+
+  pdf.setFontSize(11);
+  pdf.setFont('helvetica', 'bold');
+  headers.forEach((header, i) => {
+    pdf.text(header, x + colWidth * i + 2, y);
+  });
+  y += 7;
+
+  pdf.setDrawColor(200, 200, 200);
+  pdf.line(margin, y - 3, pageWidth - margin, y - 3);
+  y += 5;
+
+  pdf.setFontSize(10);
+  pdf.setFont('helvetica', 'normal');
+
+  rows.forEach((row, rowIndex) => {
+    if (y > 270) {
+      pdf.addPage();
+      y = margin;
+    }
+    x = margin;
+    row.forEach((cell, colIndex) => {
+      const text = cell || '';
+      const lines = pdf.splitTextToSize(text, colWidth - 4);
+      pdf.text(lines, x + colWidth * colIndex + 2, y);
+    });
+    y += 7;
+  });
+
+  pdf.save(`${filename}_${formatDate(new Date())}.pdf`);
+};
+
 export const generateStudyRecordPDF = (
   progress: UserProgress,
   sessions: StudySession[],
@@ -80,7 +141,7 @@ export const generateStudyRecordPDF = (
       averageWPM: avgWPM,
       averageAccuracy: avgAccuracy,
     },
-    recentSessions: sessions.slice(-20).reverse().map((s) => ({
+    recentSessions: sessions.slice(-50).reverse().map((s) => ({
       date: s.date,
       vocabularyType: s.vocabularyType,
       wordsCount: s.wordsCount,
@@ -94,6 +155,8 @@ export const generateStudyRecordPDF = (
   };
 
   exportAsJSON(record, '学习记录');
+
+  alert('导出成功！数据已保存为 JSON 格式（支持中文）。\n\n若需要 PDF 格式，请：\n1. 在统计页面按 Ctrl+P 打印\n2. 选择"保存为 PDF"');
 };
 
 export const generateWrongWordsPDF = (wrongWords: WrongWord[]): void => {
@@ -111,36 +174,44 @@ export const generateWrongWordsPDF = (wrongWords: WrongWord[]): void => {
   };
 
   exportAsJSON(exportData, '错词本');
+
+  alert('导出成功！数据已保存为 JSON 格式（支持中文）。\n\n若需要 PDF 格式，请：\n1. 在错词本页面按 Ctrl+P 打印\n2. 选择"保存为 PDF"');
 };
 
-export const generateSimplePDF = (
-  title: string,
-  content: string,
-  filename: string
+export const exportStudyRecordAsTablePDF = (
+  progress: UserProgress,
+  sessions: StudySession[]
 ): void => {
-  const pdf = new jsPDF();
-  const pageWidth = pdf.internal.pageSize.getWidth();
-  const margin = 20;
+  const headers = ['日期', '词库类型', '单词数', '正确率', '速度(WPM)', '用时(秒)'];
+  const rows = sessions.slice(-30).reverse().map((s) => [
+    s.date,
+    s.vocabularyType,
+    `${s.correctCount}/${s.wordsCount}`,
+    `${s.accuracy.toFixed(1)}%`,
+    s.wpm.toFixed(0),
+    s.duration.toString(),
+  ]);
 
-  pdf.setFontSize(16);
-  pdf.setFont('helvetica', 'bold');
-  pdf.text(title, pageWidth / 2, margin, { align: 'center' });
+  if (rows.length === 0) {
+    rows.push(['暂无记录', '', '', '', '', '']);
+  }
 
-  pdf.setFontSize(11);
-  pdf.setFont('helvetica', 'normal');
+  generateTablePDF('Study Record', headers, rows, '学习记录');
+};
 
-  const lines = content.split('\n');
-  let y = margin + 15;
-  const lineHeight = 7;
+export const exportWrongWordsAsTablePDF = (wrongWords: WrongWord[]): void => {
+  const headers = ['单词', '错误次数', '复习次数', '掌握程度', '最后错误时间'];
+  const rows = wrongWords.slice(0, 50).map((w) => [
+    w.word,
+    w.wrongCount.toString(),
+    w.reviewCount.toString(),
+    '★'.repeat(w.masteryLevel) + '☆'.repeat(3 - w.masteryLevel),
+    new Date(w.lastWrongAt).toLocaleString('zh-CN'),
+  ]);
 
-  lines.forEach((line) => {
-    if (y > 280) {
-      pdf.addPage();
-      y = margin;
-    }
-    pdf.text(line, margin, y);
-    y += lineHeight;
-  });
+  if (rows.length === 0) {
+    rows.push(['暂无错词', '', '', '', '']);
+  }
 
-  pdf.save(`${filename}_${formatDate(new Date())}.pdf`);
+  generateTablePDF('Wrong Words', headers, rows, '错词本');
 };

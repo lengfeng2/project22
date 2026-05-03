@@ -105,7 +105,7 @@ interface ProgressBarProps {
   value: number;
   max: number;
   showPercentage?: boolean;
-  color?: 'blue' | 'green' | 'yellow';
+  color?: 'blue' | 'green' | 'yellow' | 'red';
   height?: 'sm' | 'md' | 'lg';
 }
 
@@ -122,6 +122,7 @@ export function ProgressBar({
     blue: 'bg-blue-600',
     green: 'bg-green-600',
     yellow: 'bg-yellow-500',
+    red: 'bg-red-500',
   };
 
   const heightClasses = {
@@ -151,9 +152,11 @@ export function ProgressBar({
 interface BadgeProps {
   children: React.ReactNode;
   variant?: 'default' | 'success' | 'warning' | 'error' | 'info';
+  size?: 'sm' | 'md';
+  className?: string;
 }
 
-export function Badge({ children, variant = 'default' }: BadgeProps) {
+export function Badge({ children, variant = 'default', size = 'md', className = '' }: BadgeProps) {
   const variantClasses = {
     default: 'bg-gray-100 text-gray-700',
     success: 'bg-green-100 text-green-700',
@@ -162,8 +165,13 @@ export function Badge({ children, variant = 'default' }: BadgeProps) {
     info: 'bg-blue-100 text-blue-700',
   };
 
+  const sizeClasses = {
+    sm: 'px-1.5 py-0.5 text-[10px]',
+    md: 'px-2.5 py-0.5 text-xs',
+  };
+
   return (
-    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${variantClasses[variant]}`}>
+    <span className={`inline-flex items-center rounded-full font-medium ${variantClasses[variant]} ${sizeClasses[size]} ${className}`}>
       {children}
     </span>
   );
