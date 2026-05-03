@@ -137,12 +137,46 @@ export const useAppState = () => {
     });
   }, []);
 
+  const updateWrongWordReview = useCallback((wordId: string, mastered: boolean) => {
+    setState((prev) => {
+      const index = prev.wrongWords.findIndex((w) => w.wordId === wordId);
+      if (index >= 0) {
+        const updatedWrongWords = [...prev.wrongWords];
+        updatedWrongWords[index] = {
+          ...updatedWrongWords[index],
+          reviewCount: updatedWrongWords[index].reviewCount + 1,
+        };
+
+        if (mastered) {
+          updatedWrongWords[index].masteryLevel += 1;
+          if (updatedWrongWords[index].masteryLevel >= 3) {
+            updatedWrongWords.splice(index, 1);
+          } else {
+            const nextReview = new Date();
+            nextReview.setDate(
+              nextReview.getDate() + Math.pow(2, updatedWrongWords[index].masteryLevel)
+            );
+            updatedWrongWords[index].reviewDueAt = nextReview.toISOString();
+          }
+        } else {
+          updatedWrongWords[index].masteryLevel = 0;
+          updatedWrongWords[index].reviewDueAt = null;
+        }
+
+        storage.updateWrongWordReview(wordId, mastered);
+        return { ...prev, wrongWords: updatedWrongWords };
+      }
+      return prev;
+    });
+  }, []);
+
   return {
     state,
     updateSettings,
     updateProgress,
     addWrongWord,
     removeWrongWord,
+    updateWrongWordReview,
     addSession,
     updateTodayGoal,
     addCustomVocabulary,

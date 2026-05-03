@@ -266,17 +266,25 @@ export const usePractice = (words: Word[], settings: UserSettings, vocabularyTyp
     const feedback: Record<string, 'correct' | 'wrong' | 'active'> = {};
 
     if (userInput.length < targetWord.length) {
-      const nextChar = targetWord[userInput.length].toLowerCase();
-      feedback[nextChar] = 'active';
+      const nextChar = targetWord[userInput.length];
+      if (nextChar) {
+        feedback[nextChar.toLowerCase()] = 'active';
+      }
     }
 
     for (let i = 0; i < userInput.length; i++) {
-      const typedChar = userInput[i].toLowerCase();
-      const targetChar = targetWord[i].toLowerCase();
-      if (typedChar !== targetChar) {
-        feedback[typedChar] = 'wrong';
-      } else if (!(typedChar in feedback) || feedback[typedChar] !== 'wrong') {
-        feedback[typedChar] = 'correct';
+      const typedChar = userInput[i];
+      const targetChar = targetWord[i];
+      
+      if (!typedChar || !targetChar) continue;
+      
+      const typedLower = typedChar.toLowerCase();
+      const targetLower = targetChar.toLowerCase();
+      
+      if (typedLower !== targetLower) {
+        feedback[typedLower] = 'wrong';
+      } else if (!(typedLower in feedback) || feedback[typedLower] !== 'wrong') {
+        feedback[typedLower] = 'correct';
       }
     }
 

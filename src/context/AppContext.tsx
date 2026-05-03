@@ -10,6 +10,7 @@ interface AppContextType {
   updateProgress: (progress: Partial<UserProgress>) => void;
   addWrongWord: (wordId: string, word: string) => void;
   removeWrongWord: (wordId: string) => void;
+  updateWrongWordReview: (wordId: string, mastered: boolean) => void;
   addSession: (session: StudySession) => void;
   updateTodayGoal: (wordsLearned: number, timeSpent: number) => void;
   addCustomVocabulary: (vocab: CustomVocabulary) => void;
@@ -25,6 +26,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     updateProgress,
     addWrongWord,
     removeWrongWord,
+    updateWrongWordReview,
     addSession,
     updateTodayGoal,
     addCustomVocabulary,
@@ -39,6 +41,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         updateProgress,
         addWrongWord,
         removeWrongWord,
+        updateWrongWordReview,
         addSession,
         updateTodayGoal,
         addCustomVocabulary,
